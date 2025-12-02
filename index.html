@@ -1,0 +1,2542 @@
+<html lang="zh-CN"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>童学乐园 - 趣味教育应用</title>
+    <!-- Tailwind CSS v3 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <!-- 数据文件 -->
+    <script src="data.js"></script>
+    <!-- 统一的 Tailwind 配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#4A9DFF',
+                        secondary: '#FF9042',
+                        accent: '#50E3C2',
+                        success: '#7ED957',
+                        warning: '#FFD166',
+                        info: '#06D6A0',
+                        background: '#F0F9FF',
+                        card: '#FFFFFF',
+                    },
+                    fontFamily: {
+                        sans: ['Comic Sans MS', 'Arial', 'sans-serif'],
+                    },
+                    animation: {
+                        'bounce-slow': 'bounce 2s infinite',
+                        'spin-slow': 'spin 3s linear infinite',
+                        'wiggle': 'wiggle 1s ease-in-out infinite',
+                        'float': 'float 3s ease-in-out infinite',
+                        'pulse-fast': 'pulse 1s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'confetti': 'confetti 3s ease-in-out forwards',
+                        'star-burst': 'starBurst 1s ease-out forwards',
+                        'firework': 'firework 1.5s ease-out forwards',
+                    },
+                    keyframes: {
+                        wiggle: {
+                            '0%, 100%': { transform: 'rotate(-3deg)' },
+                            '50%': { transform: 'rotate(3deg)' },
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        },
+                        confetti: {
+                            '0%': { transform: 'translateY(-100vh) rotate(0deg)', opacity: 1 },
+                            '100%': { transform: 'translateY(100vh) rotate(360deg)', opacity: 0 },
+                        },
+                        starBurst: {
+                            '0%': { transform: 'scale(0)', opacity: 1 },
+                            '50%': { transform: 'scale(1.2)', opacity: 1 },
+                            '100%': { transform: 'scale(1)', opacity: 1 },
+                        },
+                        firework: {
+                            '0%': { transform: 'scale(0)', opacity: 1 },
+                            '50%': { transform: 'scale(1.5)', opacity: 1 },
+                            '100%': { transform: 'scale(0)', opacity: 0 },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .text-shadow {
+                text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+            }
+            .text-shadow-lg {
+                text-shadow: 4px 4px 8px rgba(0, 0, 0, 0.3);
+            }
+            .card-shadow {
+                box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+            }
+            .btn-shadow {
+                box-shadow: 0 4px 0 rgba(0, 0, 0, 0.2);
+            }
+            .btn-press {
+                transform: translateY(4px);
+                box-shadow: 0 0 0 rgba(0, 0, 0, 0.2);
+            }
+            .memory-card {
+                perspective: 1000px;
+            }
+            .memory-card-inner {
+                transition: transform 0.6s;
+                transform-style: preserve-3d;
+            }
+            .memory-card.flipped .memory-card-inner {
+                transform: rotateY(180deg);
+            }
+            .memory-card-front, .memory-card-back {
+                backface-visibility: hidden;
+            }
+            .memory-card-back {
+                transform: rotateY(180deg);
+            }
+            .progress-bar-animation {
+                transition: width 1s linear;
+            }
+            .firework {
+                position: absolute;
+                border-radius: 50%;
+                transform-origin: center;
+            }
+            .star {
+                position: absolute;
+                color: gold;
+                font-size: 24px;
+                animation: starBurst 1s ease-out forwards;
+            }
+        }
+    </style>
+    <style>
+        /* 自定义样式 */
+        body {
+            font-family: 'Comic Sans MS', 'Arial', sans-serif;
+            background-color: #F0F9FF;
+            overflow-x: hidden;
+        }
+        
+        .page {
+            display: none;
+            min-height: 100vh;
+            position: relative;
+        }
+        
+        .page.active {
+            display: block;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .tab-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background-color: white;
+            box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
+            z-index: 100;
+        }
+        
+        .tab-item {
+            transition: all 0.3s ease;
+        }
+        
+        .tab-item.active {
+            color: #4A9DFF;
+            transform: translateY(-5px);
+        }
+        
+        .task-card {
+            transition: all 0.3s ease;
+        }
+        
+        .task-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .reward-animation {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 1000;
+            animation: rewardPop 1s ease-in-out forwards;
+            display: none;
+        }
+        
+        @keyframes rewardPop {
+            0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+            50% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        }
+        
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            animation: confettiFall 3s linear forwards;
+        }
+        
+        @keyframes confettiFall {
+            0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(360deg); opacity: 0; }
+        }
+        
+        .progress-bar {
+            height: 20px;
+            background-color: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .progress-bar-fill {
+            height: 100%;
+            background-color: #4A9DFF;
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+        
+        .memory-game-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+        
+        .memory-card {
+            width: 80px;
+            height: 80px;
+            position: relative;
+            cursor: pointer;
+        }
+        
+        .memory-card-inner {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+        
+        .memory-card-front, .memory-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+        }
+        
+        .memory-card-front {
+            background-color: #4A9DFF;
+            color: white;
+        }
+        
+        .memory-card-back {
+            background-color: white;
+            color: #333;
+        }
+        
+        .avatar-selector {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+        
+        .avatar-option {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 3px solid transparent;
+        }
+        
+        .avatar-option:hover {
+            transform: scale(1.1);
+        }
+        
+        .avatar-option.selected {
+            border-color: #4A9DFF;
+        }
+        
+        .sticker {
+            width: 60px;
+            height: 60px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .sticker:hover {
+            transform: scale(1.1);
+        }
+        
+        .sticker.locked {
+            opacity: 0.5;
+            filter: grayscale(1);
+        }
+        
+        .achievement-badge {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            margin: 0 auto;
+            position: relative;
+        }
+        
+        .achievement-badge::after {
+            content: '';
+            position: absolute;
+            top: -5px;
+            left: -5px;
+            right: -5px;
+            bottom: -5px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #FFD700, #FFA500);
+            z-index: -1;
+            animation: rotate 3s linear infinite;
+        }
+        
+        @keyframes rotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* 开关样式 */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+        }
+        
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+        }
+        
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+        }
+        
+        input:checked + .slider {
+            background-color: #4A9DFF;
+        }
+        
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+        
+        .slider.round {
+            border-radius: 24px;
+        }
+        
+        .slider.round:before {
+            border-radius: 50%;
+        }
+        
+        /* 自定义滚动条 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #4A9DFF;
+            border-radius: 10px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3a8bef;
+        }
+    </style>
+</head>
+<body>
+    <!-- 启动页 -->
+    <div id="splash-page" class="page active flex flex-col items-center justify-center bg-gradient-to-b from-blue-100 to-blue-200">
+        <div class="text-center">
+            <img src="https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/25239f9ba5f4490da82978235bcb859e~tplv-a9rns2rl98-image.image?rcl=20251125174210758DF50463957E994311&amp;rk3s=8e244e95&amp;rrcfp=f06b921b&amp;x-expires=1766655790&amp;x-signature=%2FNYFhsCbFApuHheTbIn2Xaf0hyI%3D" alt="童学乐园" class="w-48 h-48 mx-auto mb-6 animate-bounce-slow">
+            <h1 class="text-4xl font-bold text-primary mb-2 text-shadow">童学乐园</h1>
+            <p class="text-xl text-gray-600 mb-8">趣味学习，快乐成长</p>
+            <div class="w-64 h-4 bg-gray-200 rounded-full mx-auto overflow-hidden">
+                <div id="loading-bar" class="h-full bg-primary" style="width: 0%"></div>
+            </div>
+            <p id="loading-text" class="mt-4 text-gray-500">加载中...</p>
+        </div>
+    </div>
+
+    <!-- 注册/登录页 -->
+    <div id="login-page" class="page flex items-center justify-center p-6 bg-gradient-to-b from-blue-100 to-blue-200 min-h-screen">
+        <div class="bg-white rounded-2xl p-8 w-full max-w-md card-shadow mx-auto">
+            <h2 class="text-3xl font-bold text-center text-primary mb-6">欢迎来到童学乐园！</h2>
+            <p class="text-center text-gray-600 mb-6">请选择你的角色并输入昵称开始冒险吧！</p>
+            
+            <div class="avatar-selector mb-6 grid grid-cols-4 gap-4">
+                <div class="avatar-option selected" data-avatar="avatar1">
+                    <img src="https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/code_assistant/89226094ee054e00b8eab943cf409d87~tplv-a9rns2rl98-image.image?rcl=2025112611273098B7237D41BD0BF72B36&amp;rk3s=8e244e95&amp;rrcfp=2609e108&amp;x-expires=1764732454&amp;x-signature=Li7ZcrfwyrMYBhJYAiZdmIxokU0%3D" alt="小老虎" class="w-full h-full object-cover rounded-full">
+                </div>
+                <div class="avatar-option" data-avatar="avatar2">
+                    <img src="https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/code_assistant/b7f5a9430f954e92892f9ce0191e2109~tplv-a9rns2rl98-image.image?rcl=2025112611264636DE2DD775AB1C7CE8C7&amp;rk3s=8e244e95&amp;rrcfp=2609e108&amp;x-expires=1764732410&amp;x-signature=pL%2BAyACJbczslO9Ls1z8w2X3ZEo%3D" alt="小野猪" class="w-full h-full object-cover rounded-full">
+                </div>
+                <div class="avatar-option" data-avatar="avatar3">
+                    <img src="https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/code_assistant/a70ba9165c1540788c2fe5935c1b992d~tplv-a9rns2rl98-image.image?rcl=20251126112452FBAE707DED373768698A&amp;rk3s=8e244e95&amp;rrcfp=2609e108&amp;x-expires=1764732296&amp;x-signature=DQ8%2BYw%2FqotnRC4NOePC5nZGE%2FW8%3D" alt="小熊" class="w-full h-full object-cover rounded-full">
+                </div>
+                <div class="avatar-option" data-avatar="avatar4">
+                    <img src="https://p9-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/code_assistant/7397e58660884bf6a6d12b54d6150604~tplv-a9rns2rl98-image.image?rcl=20251126112408C8C56BC30F5790CE74E2&amp;rk3s=8e244e95&amp;rrcfp=2609e108&amp;x-expires=1764732251&amp;x-signature=ccN%2FxKzHnKUwLHxgMBnBnT2iwaE%3D" alt="小猫" class="w-full h-full object-cover rounded-full">
+                </div>
+                <div class="avatar-option" data-avatar="avatar5">
+                    <img src="https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/code_assistant/695ae61349ce4c68a7687d70f1cbf2e6~tplv-a9rns2rl98-image.image?rcl=20251126112546C940D23A61444622A428&amp;rk3s=8e244e95&amp;rrcfp=2609e108&amp;x-expires=1764732350&amp;x-signature=zV4iwMQrQk%2FOAFLmRVkoMVtQoDo%3D" alt="小狮子" class="w-full h-full object-cover rounded-full">
+                </div>
+                <div class="avatar-option" data-avatar="avatar6">
+                    <img src="https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/code_assistant/86b7e5d235924bd5b1e727e38d6d7927~tplv-a9rns2rl98-image.image?rcl=2025112611280698B7237D41BD0BF747E2&amp;rk3s=8e244e95&amp;rrcfp=2609e108&amp;x-expires=1764732490&amp;x-signature=NqYKF%2B3YrvEMA4eYu8fsDxR4wH8%3D" alt="小熊猫" class="w-full h-full object-cover rounded-full">
+                </div>
+                <div class="avatar-option" data-avatar="avatar7">
+                    <img src="https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/code_assistant/fbce6a84a91848ba949eabee779446f2~tplv-a9rns2rl98-image.image?rcl=202511261132266022B15AAD2A5221BEDF&amp;rk3s=8e244e95&amp;rrcfp=2609e108&amp;x-expires=1764732751&amp;x-signature=tbTPCtJooeCd0aj8ydB%2FSk0BaqI%3D" alt="小斑马" class="w-full h-full object-cover rounded-full">
+                </div>
+                <div class="avatar-option" data-avatar="avatar8">
+                    <img src="https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/code_assistant/dac081cfc94142f1b6e690ac435ecf99~tplv-a9rns2rl98-image.image?rcl=2025112611310043BA1AC4916EAAD4B9BF&amp;rk3s=8e244e95&amp;rrcfp=2609e108&amp;x-expires=1764732664&amp;x-signature=znQOrBwa1pMNhhZz0RLpUEoPRW8%3D" alt="小牛" class="w-full h-full object-cover rounded-full">
+                </div>
+            </div>
+            
+            <div class="mb-6">
+                <label for="nickname" class="block text-gray-700 mb-2">你的昵称：</label>
+                <input type="text" id="nickname" class="w-full px-4 py-3 rounded-xl border-2 border-gray-300 focus:border-primary focus:outline-none text-lg" placeholder="请输入昵称" maxlength="10">
+            </div>
+            
+            <button id="start-btn" class="w-full bg-primary text-white text-xl font-bold py-3 rounded-xl btn-shadow hover:bg-blue-600 transition-all active:btn-press disabled:bg-gray-300 disabled:cursor-not-allowed" disabled="">开始冒险</button>
+        </div>
+    </div>
+
+    <!-- 首页 -->
+    <div id="home-page" class="page bg-background pb-20">
+        <header class="bg-primary text-white p-4 flex justify-between items-center">
+            <div class="flex items-center">
+                <img id="user-avatar" src="" alt="用户头像" class="w-12 h-12 rounded-full border-2 border-white">
+                <div class="ml-3">
+                    <h2 id="user-nickname" class="text-xl font-bold">小朋友</h2>
+                    <p class="text-sm opacity-80">等级 <span id="user-level">1</span></p>
+                </div>
+            </div>
+            <div class="flex items-center bg-white bg-opacity-20 px-3 py-1 rounded-full">
+                <i class="fa fa-star text-yellow-300 mr-1"></i>
+                <span id="user-points" class="font-bold">0</span>
+            </div>
+        </header>
+        
+        <div class="p-4">
+            <div class="bg-white rounded-2xl p-4 mb-6 card-shadow">
+                <div class="flex justify-between items-center mb-3">
+                    <h3 class="text-xl font-bold text-gray-800">每日任务</h3>
+                    <button class="text-sm text-primary font-bold" onclick="showPage('task-page')">查看全部</button>
+                </div>
+                <div id="daily-tasks" class="space-y-3">
+                    <!-- 每日任务将通过JS动态生成 -->
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-2xl p-4 mb-6 card-shadow">
+                <h3 class="text-xl font-bold text-gray-800 mb-3">今日推荐</h3>
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-blue-50 rounded-xl p-3 text-center cursor-pointer" onclick="showPage('task-page')">
+                        <img src="https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/code_assistant/7edbf65aea174e95808d40c33b68198d~tplv-a9rns2rl98-image.image?rcl=20251126114445D74A2BE060874B84D888&amp;rk3s=8e244e95&amp;rrcfp=2609e108&amp;x-expires=1764733490&amp;x-signature=cB1e%2BdMDzdZAkEksvV5uCflJov4%3D" alt="学习任务" class="w-16 h-16 mx-auto mb-2">
+                        <p class="font-bold text-primary">学习任务</p>
+                    </div>
+                    <div class="bg-green-50 rounded-xl p-3 text-center cursor-pointer" onclick="showPage('task-page')">
+                        <img src="https://p9-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/code_assistant/c4cbbcb6612e4206b9d04d765311199c~tplv-a9rns2rl98-image.image?rcl=2025112611425628721311897FC07AD3DC&amp;rk3s=8e244e95&amp;rrcfp=2609e108&amp;x-expires=1764733380&amp;x-signature=aVMNntRFHp6KPqvSE2rxFr7zHXg%3D" alt="公益任务" class="w-16 h-16 mx-auto mb-2">
+                        <p class="font-bold text-green-500">公益任务</p>
+                    </div>
+                    <div class="bg-yellow-50 rounded-xl p-3 text-center cursor-pointer" onclick="showPage('game-page')">
+                        <img src="https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/ceeaeb7d70b940f0be2fc091dcb96d1c~tplv-a9rns2rl98-image.image?rcl=20251125174210758DF50463957E994311&amp;rk3s=8e244e95&amp;rrcfp=f06b921b&amp;x-expires=1766655788&amp;x-signature=bvtwicQHJWjqxILtyeNDjWrK12I%3D" alt="记忆游戏" class="w-16 h-16 mx-auto mb-2">
+                        <p class="font-bold text-yellow-500">记忆游戏</p>
+                    </div>
+                    <div class="bg-red-50 rounded-xl p-3 text-center cursor-pointer" onclick="showPage('quiz-page')">
+                        <img src="https://p9-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/code_assistant/9fa0a51cf31d4afb815f29e23a740519~tplv-a9rns2rl98-image.image?rcl=20251126114352B08CECA7F5154296299A&amp;rk3s=8e244e95&amp;rrcfp=2609e108&amp;x-expires=1764733436&amp;x-signature=CjEhpz1w4keXaQPQKcmPxFiWLdY%3D" alt="知识测验" class="w-16 h-16 mx-auto mb-2">
+                        <p class="font-bold text-red-500">知识测验</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-2xl p-4 card-shadow">
+                <h3 class="text-xl font-bold text-gray-800 mb-3">成长记录</h3>
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-gray-600">本周完成任务</span>
+                    <span class="font-bold text-primary"><span id="weekly-tasks-completed">0</span>/7</span>
+                </div>
+                <div class="progress-bar mb-4">
+                    <div id="weekly-tasks-progress" class="progress-bar-fill" style="width: 0%"></div>
+                </div>
+                
+
+                
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-gray-600">任务积分</span>
+                    <span class="font-bold text-secondary"><span id="task-points">0</span>积分</span>
+                </div>
+                <div class="progress-bar mb-4">
+                    <div id="task-points-progress" class="progress-bar-fill" style="width: 0%"></div>
+                </div>
+                
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-600">公益贡献</span>
+                    <span class="font-bold text-green-500"><span id="charity-points">0</span>积分</span>
+                </div>
+                <div class="progress-bar">
+                    <div id="charity-progress" class="progress-bar-fill" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 任务页 -->
+    <div id="task-page" class="page bg-background pb-20">
+        <header class="bg-primary text-white p-4">
+            <h2 class="text-2xl font-bold text-center">任务中心</h2>
+        </header>
+        
+        <div class="p-4">
+            <div class="flex mb-4 bg-white rounded-xl p-1 card-shadow">
+                <button class="task-tab flex-1 py-2 rounded-lg font-bold text-center transition-all active" data-tab="daily">日常任务</button>
+                <button class="task-tab flex-1 py-2 rounded-lg font-bold text-center transition-all" data-tab="learning">学习任务</button>
+                <button class="task-tab flex-1 py-2 rounded-lg font-bold text-center transition-all" data-tab="charity">公益任务</button>
+            </div>
+            
+            <div id="task-container" class="space-y-4">
+                <!-- 任务内容将通过JS动态生成 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 游戏页 -->
+    <div id="game-page" class="page bg-background pb-20">
+        <header class="bg-primary text-white p-4">
+            <h2 class="text-2xl font-bold text-center">趣味游戏</h2>
+        </header>
+        
+        <div class="p-4">
+            <div class="bg-white rounded-2xl p-4 mb-6 card-shadow">
+                <h3 class="text-xl font-bold text-gray-800 mb-3">记忆翻牌</h3>
+                <p class="text-gray-600 mb-4">翻开卡片，找出相同的图案，锻炼你的记忆力！</p>
+                
+                <div class="flex justify-between mb-4">
+                    <div class="text-center">
+                        <p class="text-gray-600">难度</p>
+                        <select id="game-difficulty" class="bg-gray-100 rounded-lg p-2 font-bold">
+                            <option value="easy">简单 (4×2)</option>
+                            <option value="medium" selected="">中等 (4×3)</option>
+                            <option value="hard">困难 (4×4)</option>
+                        </select>
+                    </div>
+                    <div class="text-center">
+                        <p class="text-gray-600">主题</p>
+                        <select id="game-theme" class="bg-gray-100 rounded-lg p-2 font-bold">
+                            <option value="fruits">水果</option>
+                            <option value="animals" selected="">动物</option>
+                            <option value="numbers">数字</option>
+                            <option value="letters">字母</option>
+                        </select>
+                    </div>
+                    <div class="text-center">
+                        <p class="text-gray-600">时间</p>
+                        <p id="game-timer" class="font-bold text-primary">00:00</p>
+                    </div>
+                </div>
+                
+                <div id="memory-game-container" class="memory-game-container mb-4">
+                    <!-- 游戏卡片将通过JS动态生成 -->
+                </div>
+                
+                <div class="flex justify-between">
+                    <button id="game-reset" class="bg-gray-200 text-gray-800 px-6 py-2 rounded-xl font-bold btn-shadow hover:bg-gray-300 transition-all active:btn-press">
+                        重新开始
+                    </button>
+                    <button id="game-start" class="bg-primary text-white px-6 py-2 rounded-xl font-bold btn-shadow hover:bg-blue-600 transition-all active:btn-press">
+                        开始游戏
+                    </button>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-2xl p-4 card-shadow">
+                <h3 class="text-xl font-bold text-gray-800 mb-3">游戏记录</h3>
+                <div class="space-y-3">
+                    <div class="flex justify-between items-center">
+                        <span class="text-gray-600">最高得分</span>
+                        <span class="font-bold text-primary"><span id="highest-score">0</span>分</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-gray-600">最短时间</span>
+                        <span class="font-bold text-primary"><span id="fastest-time">--:--</span></span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-gray-600">游戏次数</span>
+                        <span class="font-bold text-primary"><span id="game-count">0</span>次</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 排行榜页 -->
+    <div id="ranking-page" class="page bg-background pb-20">
+        <header class="bg-primary text-white p-4">
+            <h2 class="text-2xl font-bold text-center">排行榜</h2>
+        </header>
+        
+        <div class="p-4">
+            <div class="flex mb-4 bg-white rounded-xl p-1 card-shadow">
+                <button class="ranking-tab flex-1 py-2 rounded-lg font-bold text-center transition-all active" data-tab="weekly">周榜</button>
+                <button class="ranking-tab flex-1 py-2 rounded-lg font-bold text-center transition-all" data-tab="monthly">月榜</button>
+                <button class="ranking-tab flex-1 py-2 rounded-lg font-bold text-center transition-all" data-tab="charity">公益榜</button>
+            </div>
+            
+            <div id="ranking-container" class="space-y-3">
+                <!-- 排行榜内容将通过JS动态生成 -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- 知识测验页 -->
+    <div id="quiz-page" class="page bg-background pb-20">
+        <header class="bg-primary text-white p-4 flex justify-between items-center">
+            <button id="quiz-back-btn" class="text-2xl" onclick="showPage('home-page')">
+                <i class="fa fa-arrow-left"></i>
+            </button>
+            <h1 class="text-2xl font-bold">知识测验</h1>
+            <div class="w-8"></div> <!-- 占位，保持标题居中 -->
+        </header>
+        
+        <div class="p-4">
+            <!-- 科目选择 -->
+            <div id="subject-selection" class="mb-6">
+                <h2 class="text-xl font-bold mb-4">选择科目</h2>
+                <div class="grid grid-cols-2 gap-3">
+                    <button class="subject-btn bg-white rounded-xl p-4 text-center card-shadow hover:bg-blue-50 transition-all" data-subject="chinese">
+                        <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center text-2xl mx-auto mb-2">
+                            <i class="fa fa-book text-red-500"></i>
+                        </div>
+                        <h3 class="font-bold">语文</h3>
+                    </button>
+                    <button class="subject-btn bg-white rounded-xl p-4 text-center card-shadow hover:bg-blue-50 transition-all" data-subject="math">
+                        <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center text-2xl mx-auto mb-2">
+                            <i class="fa fa-calculator text-blue-500"></i>
+                        </div>
+                        <h3 class="font-bold">数学</h3>
+                    </button>
+                    <button class="subject-btn bg-white rounded-xl p-4 text-center card-shadow hover:bg-blue-50 transition-all" data-subject="english">
+                        <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center text-2xl mx-auto mb-2">
+                            <i class="fa fa-language text-green-500"></i>
+                        </div>
+                        <h3 class="font-bold">英语</h3>
+                    </button>
+                    <button class="subject-btn bg-white rounded-xl p-4 text-center card-shadow hover:bg-blue-50 transition-all" data-subject="science">
+                        <div class="w-16 h-16 bg-yellow-100 rounded-full flex items-center justify-center text-2xl mx-auto mb-2">
+                            <i class="fa fa-flask text-yellow-500"></i>
+                        </div>
+                        <h3 class="font-bold">科学</h3>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- 测验进行中 -->
+            <div id="quiz-container" class="hidden">
+                <!-- 进度条 -->
+                <div class="mb-4">
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="font-bold">进度</span>
+                        <span id="progress-text">1/15</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div id="progress-bar-fill" class="progress-bar-fill" style="width: 6.67%"></div>
+                    </div>
+                </div>
+                
+                <!-- 计时器 -->
+                <div id="timer-container" class="mb-4">
+                    <div class="flex justify-between items-center">
+                        <span class="font-bold">每题剩余时间</span>
+                        <span id="timer" class="font-bold text-primary">01:00</span>
+                    </div>
+                    <div class="progress-bar mt-2">
+                        <div id="question-timer-bar" class="progress-bar-fill bg-primary progress-bar-animation" style="width: 100%"></div>
+                    </div>
+                </div>
+                
+                <!-- 题目 -->
+                <div id="question-container" class="bg-white rounded-xl p-6 card-shadow mb-4">
+                    <h3 id="question-text" class="text-xl font-bold mb-4">题目加载中...</h3>
+                    <div id="options-container" class="space-y-3">
+                        <!-- 选项将通过JS动态生成 -->
+                    </div>
+                </div>
+                
+                <!-- 答题反馈 -->
+                <div id="answer-feedback" class="hidden mb-4 p-4 rounded-xl text-center font-bold text-xl">
+                    <!-- 反馈内容将通过JS动态生成 -->
+                </div>
+                
+                <!-- 操作按钮 -->
+                <div class="flex justify-between">
+                    <button id="prev-btn" class="bg-gray-200 text-gray-800 px-6 py-2 rounded-xl font-bold btn-shadow hover:bg-gray-300 transition-all active:btn-press disabled:opacity-50 disabled:cursor-not-allowed" disabled="">
+                        上一题
+                    </button>
+                    <button id="next-btn" class="bg-primary text-white px-6 py-2 rounded-xl font-bold btn-shadow hover:bg-blue-600 transition-all active:btn-press" disabled="">
+                        下一题
+                    </button>
+                </div>
+            </div>
+            
+            <!-- 测验结果 -->
+            <div id="result-container" class="hidden">
+                <div class="bg-white rounded-xl p-6 card-shadow mb-6 result-animation">
+                    <div class="text-center mb-6">
+                        <div id="result-emoji" class="text-6xl mb-2">🎉</div>
+                        <h2 class="text-2xl font-bold">测验完成！</h2>
+                    </div>
+                    
+                    <div class="space-y-4 mb-6">
+                        <div class="flex justify-between items-center">
+                            <span class="font-bold">得分</span>
+                            <span id="score" class="text-2xl font-bold text-primary">8</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="font-bold">正确题数</span>
+                            <span id="correct-count" class="font-bold">8/15</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="font-bold">用时</span>
+                            <span id="time-spent" class="font-bold">01:45</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="font-bold">获得积分</span>
+                            <span id="earned-points" class="font-bold text-success">+10</span>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-blue-50 rounded-xl p-4 mb-6">
+                        <h3 class="font-bold mb-2">错题回顾</h3>
+                        <div id="wrong-questions" class="space-y-2">
+                            <!-- 错题将通过JS动态生成 -->
+                        </div>
+                    </div>
+                    
+                    <div class="flex space-x-3">
+                        <button id="retry-btn" class="flex-1 bg-primary text-white py-2 rounded-xl font-bold btn-shadow hover:bg-blue-600 transition-all active:btn-press">
+                            重新测验
+                        </button>
+                        <button id="new-quiz-btn" class="flex-1 bg-secondary text-white py-2 rounded-xl font-bold btn-shadow hover:bg-orange-500 transition-all active:btn-press">
+                            新测验
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 我的页面 -->
+    <div id="profile-page" class="page bg-background pb-20">
+        <header class="bg-primary text-white p-4">
+            <h2 class="text-2xl font-bold text-center">我的空间</h2>
+        </header>
+        
+        <div class="p-4">
+            <div class="bg-white rounded-2xl p-6 mb-6 card-shadow flex items-center">
+                <img id="profile-avatar" src="" alt="用户头像" class="w-24 h-24 rounded-full border-4 border-primary">
+                <div class="ml-6">
+                    <h3 id="profile-nickname" class="text-2xl font-bold">小朋友</h3>
+                    <p class="text-gray-600">等级 <span id="profile-level">1</span></p>
+                    <div class="flex items-center mt-2">
+                        <i class="fa fa-star text-yellow-300 mr-1"></i>
+                        <span class="font-bold">总积分：<span id="profile-points">0</span></span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-2xl p-4 mb-6 card-shadow">
+                <h3 class="text-xl font-bold text-gray-800 mb-3">我的成就</h3>
+                <div class="grid grid-cols-3 gap-4" id="achievements-container">
+                    <!-- 成就将通过JS动态生成 -->
+                </div>
+            </div>
+            
+
+            
+            <div class="bg-white rounded-2xl p-4 card-shadow">
+                <h3 class="text-xl font-bold text-gray-800 mb-3">家长设置</h3>
+                <div class="space-y-4">
+                    <div class="flex justify-between items-center">
+                        <span class="font-bold">使用时长限制</span>
+                        <label class="switch">
+                            <input type="checkbox" id="time-limit-toggle">
+                            <span class="slider round"></span>
+                        </label>
+                    </div>
+                    <div id="time-limit-setting" class="pl-4 border-l-2 border-gray-200 hidden">
+                        <p class="text-gray-600 mb-2">每日使用时长</p>
+                        <input type="range" id="time-limit-slider" min="30" max="180" value="60" class="w-full">
+                        <div class="flex justify-between">
+                            <span>30分钟</span>
+                            <span id="time-limit-value">60分钟</span>
+                            <span>3小时</span>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="font-bold">学习提醒</span>
+                        <label class="switch">
+                            <input type="checkbox" id="study-reminder-toggle" checked="">
+                            <span class="slider round"></span>
+                        </label>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="font-bold">音效</span>
+                        <label class="switch">
+                            <input type="checkbox" id="sound-toggle" checked="">
+                            <span class="slider round"></span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 底部导航栏 -->
+    <div class="tab-bar flex justify-around py-2">
+        <div class="tab-item active flex flex-col items-center" data-page="home-page">
+            <i class="fa fa-home text-2xl"></i>
+            <span class="text-xs mt-1">首页</span>
+        </div>
+        <div class="tab-item flex flex-col items-center" data-page="task-page">
+            <i class="fa fa-tasks text-2xl"></i>
+            <span class="text-xs mt-1">任务</span>
+        </div>
+        <div class="tab-item flex flex-col items-center" data-page="game-page">
+            <i class="fa fa-gamepad text-2xl"></i>
+            <span class="text-xs mt-1">游戏</span>
+        </div>
+        <div class="tab-item flex flex-col items-center" data-page="ranking-page">
+            <i class="fa fa-trophy text-2xl"></i>
+            <span class="text-xs mt-1">排行</span>
+        </div>
+        <div class="tab-item flex flex-col items-center" data-page="profile-page">
+            <i class="fa fa-user text-2xl"></i>
+            <span class="text-xs mt-1">我的</span>
+        </div>
+    </div>
+
+    <!-- 奖励动画 -->
+    <div id="reward-animation" class="reward-animation">
+        <div class="bg-white rounded-2xl p-6 text-center card-shadow">
+            <div class="text-5xl mb-2">
+                <i class="fa fa-star text-yellow-300 animate-bounce"></i>
+                <i class="fa fa-star text-yellow-300 animate-bounce" style="animation-delay: 0.2s"></i>
+                <i class="fa fa-star text-yellow-300 animate-bounce" style="animation-delay: 0.4s"></i>
+            </div>
+            <h3 class="text-2xl font-bold mb-2">任务完成！</h3>
+            <p class="text-gray-600 mb-4">你获得了 <span id="reward-points" class="text-primary font-bold">10</span> 积分</p>
+            <button id="reward-close" class="bg-primary text-white px-6 py-2 rounded-xl font-bold btn-shadow hover:bg-blue-600 transition-all active:btn-press">
+                太棒了！
+            </button>
+        </div>
+    </div>
+
+    <!-- 错题集页面 -->
+    <div id="wrong-questions-page" class="page bg-background pb-20">
+        <header class="bg-primary text-white p-4 flex justify-between items-center">
+            <button class="text-2xl" onclick="showPage('profile-page')">
+                <i class="fa fa-arrow-left"></i>
+            </button>
+            <h1 class="text-2xl font-bold">错题集</h1>
+            <div class="w-8"></div> <!-- 占位，保持标题居中 -->
+        </header>
+        
+        <div class="p-4">
+            <div id="wrong-questions-list" class="space-y-4">
+                <!-- 错题将通过JS动态生成 -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 应用状态管理
+        const KidsEduApp = (function() {
+            // 用户数据
+            let userData = {
+                nickname: '',
+                avatar: 'avatar1',
+                points: 0,
+                level: 1,
+                completedTasks: [],
+                quizHistory: [],
+                gameHistory: [],
+                achievements: [],
+
+                dailyTasksCompleted: 0,
+                previousDayTasks: 0,
+                weeklyTasksCompleted: 0,
+                readingTime: 0,
+                charityPoints: 0,
+                loginStreak: 1,
+                lastLogin: new Date().toDateString(),
+                lastTaskDate: new Date().toDateString(),
+                settings: {
+                    timeLimit: false,
+                    timeLimitMinutes: 60,
+                    studyReminder: true,
+                    sound: true
+                },
+                wrongQuestions: []
+            };
+            
+            // 测验数据
+            let currentQuiz = {
+                subject: null,
+                questions: [],
+                currentQuestionIndex: 0,
+                userAnswers: [],
+                correctAnswers: 0,
+                startTime: null,
+                endTime: null,
+                timer: null,
+                questionTimer: null,
+                questionTimeLimit: 60,
+                earnedPoints: 0,
+                streak: 0,
+                timeBonus: 0
+            };
+            
+            // 游戏数据
+            let memoryGame = {
+                cards: [],
+                flippedCards: [],
+                matchedPairs: 0,
+                totalPairs: 0,
+                startTime: null,
+                endTime: null,
+                timer: null,
+                score: 0,
+                isPlaying: false,
+                difficulty: 'medium',
+                theme: 'animals'
+            };
+            
+            // 主题数据
+            const themes = {
+                fruits: ['🍎', '🍌', '🍇', '🍊', '🍓', '🍒', '🍉', '🍍'],
+                animals: ['🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼'],
+                numbers: ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣'],
+                letters: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
+            };
+            
+            // 初始化应用
+            function init() {
+                // 加载用户数据
+                loadUserData();
+                
+                // 初始化UI
+                initUI();
+                
+                // 初始化事件监听
+                initEventListeners();
+                
+                // 模拟加载过程
+                simulateLoading();
+            }
+            
+            // 加载用户数据
+            function loadUserData() {
+                const savedData = localStorage.getItem('kidsEduAppUserData');
+                if (savedData) {
+                    userData = JSON.parse(savedData);
+                    
+                    // 检查登录天数
+                    const today = new Date().toDateString();
+                    if (userData.lastLogin !== today) {
+                        const yesterday = new Date();
+                        yesterday.setDate(yesterday.getDate() - 1);
+                        
+                        if (userData.lastLogin === yesterday.toDateString()) {
+                            userData.loginStreak++;
+                        } else {
+                            userData.loginStreak = 1;
+                        }
+                        
+                        userData.lastLogin = today;
+                        userData.dailyTasksCompleted = 0;
+                        saveUserData();
+                    }
+                }
+            }
+            
+            // 保存用户数据
+            function saveUserData() {
+                localStorage.setItem('kidsEduAppUserData', JSON.stringify(userData));
+            }
+            
+            // 初始化UI
+            function initUI() {
+                // 更新用户信息
+                updateUserInfo();
+                
+                // 生成每日任务
+                generateDailyTasks();
+                
+                // 生成任务列表
+                generateTasks('daily');
+                
+                // 更新排行榜
+                updateRanking('weekly');
+                
+                // 更新成就
+                updateAchievements();
+                
+                // 更新贴纸
+
+                
+                // 更新成长记录
+                updateProgress();
+            }
+            
+            // 更新用户头像
+            function updateUserAvatar() {
+                // 头像映射表
+                const avatarMap = {
+                    'avatar1': 'https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/code_assistant/89226094ee054e00b8eab943cf409d87~tplv-a9rns2rl98-image.image?rcl=2025112611273098B7237D41BD0BF72B36&rk3s=8e244e95&rrcfp=2609e108&x-expires=1764732454&x-signature=Li7ZcrfwyrMYBhJYAiZdmIxokU0%3D',
+                    'avatar2': 'https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/code_assistant/b7f5a9430f954e92892f9ce0191e2109~tplv-a9rns2rl98-image.image?rcl=2025112611264636DE2DD775AB1C7CE8C7&rk3s=8e244e95&rrcfp=2609e108&x-expires=1764732410&x-signature=pL%2BAyACJbczslO9Ls1z8w2X3ZEo%3D',
+                    'avatar3': 'https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/code_assistant/a70ba9165c1540788c2fe5935c1b992d~tplv-a9rns2rl98-image.image?rcl=20251126112452FBAE707DED373768698A&rk3s=8e244e95&rrcfp=2609e108&x-expires=1764732296&x-signature=DQ8%2BYw%2FqotnRC4NOePC5nZGE%2FW8%3D',
+                    'avatar4': 'https://p9-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/code_assistant/7397e58660884bf6a6d12b54d6150604~tplv-a9rns2rl98-image.image?rcl=20251126112408C8C56BC30F5790CE74E2&rk3s=8e244e95&rrcfp=2609e108&x-expires=1764732251&x-signature=ccN%2FxKzHnKUwLHxgMBnBnT2iwaE%3D',
+                    'avatar5': 'https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/code_assistant/695ae61349ce4c68a7687d70f1cbf2e6~tplv-a9rns2rl98-image.image?rcl=20251126112546C940D23A61444622A428&rk3s=8e244e95&rrcfp=2609e108&x-expires=1764732350&x-signature=zV4iwMQrQk%2FOAFLmRVkoMVtQoDo%3D',
+                    'avatar6': 'https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/code_assistant/86b7e5d235924bd5b1e727e38d6d7927~tplv-a9rns2rl98-image.image?rcl=2025112611280698B7237D41BD0BF747E2&rk3s=8e244e95&rrcfp=2609e108&x-expires=1764732490&x-signature=NqYKF%2B3YrvEMA4eYu8fsDxR4wH8%3D',
+                    'avatar7': 'https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/code_assistant/fbce6a84a91848ba949eabee779446f2~tplv-a9rns2rl98-image.image?rcl=202511261132266022B15AAD2A5221BEDF&rk3s=8e244e95&rrcfp=2609e108&x-expires=1764732751&x-signature=tbTPCtJooeCd0aj8ydB%2FSk0BaqI%3D',
+                    'avatar8': 'https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/code_assistant/dac081cfc94142f1b6e690ac435ecf99~tplv-a9rns2rl98-image.image?rcl=2025112611310043BA1AC4916EAAD4B9BF&rk3s=8e244e95&rrcfp=2609e108&x-expires=1764732664&x-signature=znQOrBwa1pMNhhZz0RLpUEoPRW8%3D'
+                };
+                
+                const avatarUrl = avatarMap[userData.avatar] || avatarMap['avatar1'];
+                
+                // 更新首页头像
+                const homeAvatar = document.getElementById('user-avatar');
+                if (homeAvatar) {
+                    homeAvatar.src = avatarUrl;
+                }
+                
+                // 更新个人页面头像
+                const profileAvatar = document.getElementById('profile-avatar');
+                if (profileAvatar) {
+                    profileAvatar.src = avatarUrl;
+                }
+            }
+            
+            // 初始化事件监听
+            function initEventListeners() {
+                // 注册/登录页事件
+                document.querySelectorAll('.avatar-option').forEach(option => {
+                    option.addEventListener('click', function() {
+                        document.querySelectorAll('.avatar-option').forEach(opt => opt.classList.remove('selected'));
+                        this.classList.add('selected');
+                        userData.avatar = this.dataset.avatar;
+                        saveUserData(); // 立即保存头像选择
+                    });
+                });
+                
+                document.getElementById('nickname').addEventListener('input', function() {
+                    const startBtn = document.getElementById('start-btn');
+                    if (this.value.trim().length > 0) {
+                        startBtn.disabled = false;
+                    } else {
+                        startBtn.disabled = true;
+                    }
+                });
+                
+                document.getElementById('start-btn').addEventListener('click', function() {
+                    userData.nickname = document.getElementById('nickname').value.trim();
+                    
+                    // 获取用户选择的头像ID
+                    const selectedAvatarElement = document.querySelector('.avatar-option.selected');
+                    if (selectedAvatarElement) {
+                        const selectedAvatarId = selectedAvatarElement.dataset.avatar; // 获取例如 'avatar3'
+                        userData.avatar = selectedAvatarId;
+                    }
+                    
+                    saveUserData();
+                    showPage('home-page');
+                });
+                
+                // 底部导航事件
+                document.querySelectorAll('.tab-item').forEach(item => {
+                    item.addEventListener('click', function() {
+                        const pageId = this.dataset.page;
+                        showPage(pageId);
+                    });
+                });
+                
+                // 任务页事件
+                document.querySelectorAll('.task-tab').forEach(tab => {
+                    tab.addEventListener('click', function() {
+                        document.querySelectorAll('.task-tab').forEach(t => t.classList.remove('active'));
+                        this.classList.add('active');
+                        generateTasks(this.dataset.tab);
+                    });
+                });
+                
+                // 排行榜页事件
+                document.querySelectorAll('.ranking-tab').forEach(tab => {
+                    tab.addEventListener('click', function() {
+                        document.querySelectorAll('.ranking-tab').forEach(t => t.classList.remove('active'));
+                        this.classList.add('active');
+                        updateRanking(this.dataset.tab);
+                    });
+                });
+                
+                // 游戏页事件
+                document.getElementById('game-difficulty').addEventListener('change', function() {
+                    memoryGame.difficulty = this.value;
+                    setupMemoryGame();
+                });
+                
+                document.getElementById('game-theme').addEventListener('change', function() {
+                    memoryGame.theme = this.value;
+                    setupMemoryGame();
+                });
+                
+                document.getElementById('game-start').addEventListener('click', startMemoryGame);
+                document.getElementById('game-reset').addEventListener('click', resetMemoryGame);
+                
+                // 测验页事件
+                document.querySelectorAll('.subject-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const subject = this.dataset.subject;
+                        startQuiz(subject);
+                    });
+                });
+                
+                document.getElementById('next-btn').addEventListener('click', nextQuestion);
+                document.getElementById('prev-btn').addEventListener('click', prevQuestion);
+                document.getElementById('retry-btn').addEventListener('click', retryQuiz);
+                document.getElementById('new-quiz-btn').addEventListener('click', function() {
+                    resetQuiz();
+                    document.getElementById('subject-selection').classList.remove('hidden');
+                    document.getElementById('result-container').classList.add('hidden');
+                });
+                
+                // 奖励动画事件
+                document.getElementById('reward-close').addEventListener('click', function() {
+                    document.getElementById('reward-animation').style.display = 'none';
+                });
+                
+                // 家长设置事件
+                document.getElementById('time-limit-toggle').addEventListener('change', function() {
+                    userData.settings.timeLimit = this.checked;
+                    document.getElementById('time-limit-setting').classList.toggle('hidden', !this.checked);
+                    saveUserData();
+                });
+                
+                document.getElementById('time-limit-slider').addEventListener('input', function() {
+                    userData.settings.timeLimitMinutes = parseInt(this.value);
+                    document.getElementById('time-limit-value').textContent = this.value + '分钟';
+                    saveUserData();
+                });
+                
+                document.getElementById('study-reminder-toggle').addEventListener('change', function() {
+                    userData.settings.studyReminder = this.checked;
+                    saveUserData();
+                });
+                
+                document.getElementById('sound-toggle').addEventListener('change', function() {
+                    userData.settings.sound = this.checked;
+                    saveUserData();
+                });
+                
+                // 贴纸兑换事件
+
+                
+                // 页面卸载事件，清理计时器
+                window.addEventListener('beforeunload', function() {
+                    clearAllTimers();
+                });
+            }
+            
+            // 模拟加载过程
+            function simulateLoading() {
+                const loadingBar = document.getElementById('loading-bar');
+                const loadingText = document.getElementById('loading-text');
+                let progress = 0;
+                
+                const loadingTexts = [
+                    '正在加载知识宝库...',
+                    '正在准备趣味游戏...',
+                    '正在整理学习任务...',
+                    '即将开始精彩旅程！'
+                ];
+                
+                const interval = setInterval(() => {
+                    progress += 5;
+                    loadingBar.style.width = progress + '%';
+                    
+                    const textIndex = Math.floor(progress / 25);
+                    if (textIndex < loadingTexts.length) {
+                        loadingText.textContent = loadingTexts[textIndex];
+                    }
+                    
+                    if (progress >= 100) {
+                        clearInterval(interval);
+                        setTimeout(() => {
+                            showPage('login-page');
+                        }, 500);
+                    }
+                }, 100);
+            }
+            
+            // 显示页面
+            function showPage(pageId) {
+                // 隐藏所有页面
+                document.querySelectorAll('.page').forEach(page => {
+                    page.classList.remove('active');
+                });
+                
+                // 显示指定页面
+                document.getElementById(pageId).classList.add('active');
+                
+                // 更新底部导航
+                document.querySelectorAll('.tab-item').forEach(item => {
+                    if (item.dataset.page === pageId) {
+                        item.classList.add('active');
+                    } else {
+                        item.classList.remove('active');
+                    }
+                });
+                
+                // 特殊处理
+                if (pageId === 'game-page') {
+                    setupMemoryGame();
+                } else if (pageId === 'wrong-questions-page') {
+                    loadWrongQuestions();
+                }
+            }
+            
+            // 头像映射表
+            const avatarMap = {
+                'avatar1': 'https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/code_assistant/89226094ee054e00b8eab943cf409d87~tplv-a9rns2rl98-image.image?rcl=2025112611273098B7237D41BD0BF72B36&rk3s=8e244e95&rrcfp=2609e108&x-expires=1764732454&x-signature=Li7ZcrfwyrMYBhJYAiZdmIxokU0%3D',
+                'avatar2': 'https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/code_assistant/b7f5a9430f954e92892f9ce0191e2109~tplv-a9rns2rl98-image.image?rcl=2025112611264636DE2DD775AB1C7CE8C7&rk3s=8e244e95&rrcfp=2609e108&x-expires=1764732410&x-signature=pL%2BAyACJbczslO9Ls1z8w2X3ZEo%3D',
+                'avatar3': 'https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/code_assistant/a70ba9165c1540788c2fe5935c1b992d~tplv-a9rns2rl98-image.image?rcl=20251126112452FBAE707DED373768698A&rk3s=8e244e95&rrcfp=2609e108&x-expires=1764732296&x-signature=DQ8%2BYw%2FqotnRC4NOePC5nZGE%2FW8%3D',
+                'avatar4': 'https://p9-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/code_assistant/7397e58660884bf6a6d12b54d6150604~tplv-a9rns2rl98-image.image?rcl=20251126112408C8C56BC30F5790CE74E2&rk3s=8e244e95&rrcfp=2609e108&x-expires=1764732251&x-signature=ccN%2FxKzHnKUwLHxgMBnBnT2iwaE%3D',
+                'avatar5': 'https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/code_assistant/695ae61349ce4c68a7687d70f1cbf2e6~tplv-a9rns2rl98-image.image?rcl=20251126112546C940D23A61444622A428&rk3s=8e244e95&rrcfp=2609e108&x-expires=1764732350&x-signature=zV4iwMQrQk%2FOAFLmRVkoMVtQoDo%3D',
+                'avatar7': 'https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/code_assistant/fbce6a84a91848ba949eabee779446f2~tplv-a9rns2rl98-image.image?rcl=202511261132266022B15AAD2A5221BEDF&rk3s=8e244e95&rrcfp=2609e108&x-expires=1764732751&x-signature=tbTPCtJooeCd0aj8ydB%2FSk0BaqI%3D',
+                'avatar8': 'https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/code_assistant/dac081cfc94142f1b6e690ac435ecf99~tplv-a9rns2rl98-image.image?rcl=2025112611310043BA1AC4916EAAD4B9BF&rk3s=8e244e95&rrcfp=2609e108&x-expires=1764732664&x-signature=znQOrBwa1pMNhhZz0RLpUEoPRW8%3D'
+            };
+            
+            // 更新用户信息
+            function updateUserInfo() {
+                document.getElementById('user-nickname').textContent = userData.nickname || '小朋友';
+                document.getElementById('profile-nickname').textContent = userData.nickname || '小朋友';
+                
+                document.getElementById('user-level').textContent = userData.level;
+                document.getElementById('profile-level').textContent = userData.level;
+                
+                document.getElementById('user-points').textContent = userData.points;
+                document.getElementById('profile-points').textContent = userData.points;
+                
+                // 根据用户选择的头像ID更新头像
+                const selectedAvatar = userData.avatar || 'avatar1';
+                const avatarUrl = avatarMap[selectedAvatar] || avatarMap['avatar1'];
+                document.getElementById('user-avatar').src = avatarUrl;
+                document.getElementById('profile-avatar').src = avatarUrl;
+                
+                // 更新设置
+                document.getElementById('time-limit-toggle').checked = userData.settings.timeLimit;
+                document.getElementById('time-limit-setting').classList.toggle('hidden', !userData.settings.timeLimit);
+                document.getElementById('time-limit-slider').value = userData.settings.timeLimitMinutes;
+                document.getElementById('time-limit-value').textContent = userData.settings.timeLimitMinutes + '分钟';
+                document.getElementById('study-reminder-toggle').checked = userData.settings.studyReminder;
+                document.getElementById('sound-toggle').checked = userData.settings.sound;
+            }
+            
+            // 检查并重置每日任务
+            function checkAndResetDailyTasks() {
+                const today = new Date().toDateString();
+                
+                // 如果用户数据中没有上次任务日期，或者上次任务日期不是今天，则重置每日任务
+                if (!userData.lastTaskDate || userData.lastTaskDate !== today) {
+                    // 保存前一天的完成任务数，用于统计
+                    userData.previousDayTasks = userData.dailyTasksCompleted || 0;
+                    
+                    // 重置每日任务完成状态
+                    userData.completedTasks = userData.completedTasks.filter(taskId => {
+                        // 只保留学习任务和公益任务，移除每日任务
+                        const task = [...AppData.tasksData.learning, ...AppData.tasksData.charity].find(t => t.id === taskId);
+                        return task !== undefined;
+                    });
+                    
+                    // 重置每日任务完成计数
+                    userData.dailyTasksCompleted = 0;
+                    
+                    // 更新上次任务日期为今天
+                    userData.lastTaskDate = today;
+                    
+                    // 保存数据
+                    saveUserData();
+                }
+            }
+            
+            // 生成每日任务
+            function generateDailyTasks() {
+                // 先检查并重置每日任务
+                checkAndResetDailyTasks();
+                
+                const container = document.getElementById('daily-tasks');
+                container.innerHTML = '';
+                
+                // 只显示未完成的任务
+                const dailyTasks = AppData.tasksData.daily.filter(task => !userData.completedTasks.includes(task.id)).slice(0, 3);
+                
+                if (dailyTasks.length === 0) {
+                    container.innerHTML = '<p class="text-center text-gray-600">太棒了！今日任务已全部完成！</p>';
+                    return;
+                }
+                
+                dailyTasks.forEach(task => {
+                    const taskElement = document.createElement('div');
+                    taskElement.className = 'task-card bg-blue-50 rounded-xl p-3 flex items-center justify-between';
+                    taskElement.innerHTML = `
+                        <div class="flex items-center">
+                            <div class="w-10 h-10 rounded-full ${task.color} flex items-center justify-center text-white">
+                                <i class="fa ${task.icon}"></i>
+                            </div>
+                            <div class="ml-3">
+                                <h4 class="font-bold">${task.title}</h4>
+                                <p class="text-sm text-gray-600">${task.description}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center">
+                            <span class="text-sm font-bold text-primary mr-2">${task.points}积分</span>
+                            <button class="w-8 h-8 rounded-full bg-white flex items-center justify-center task-complete-btn border border-gray-300" data-task-id="${task.id}">
+                            </button>
+                        </div>
+                    `;
+                    
+                    container.appendChild(taskElement);
+                    
+                    // 添加点击事件
+                    const completeBtn = taskElement.querySelector('.task-complete-btn');
+                    completeBtn.addEventListener('click', function() {
+                        completeTask(task.id, task.points);
+                    });
+                });
+            }
+            
+            // 生成任务列表
+            function generateTasks(type) {
+                const container = document.getElementById('task-container');
+                container.innerHTML = '';
+                
+                const tasks = AppData.tasksData[type];
+                
+                tasks.forEach(task => {
+                    const isCompleted = userData.completedTasks.includes(task.id);
+                    
+                    const taskElement = document.createElement('div');
+                    taskElement.className = `task-card bg-white rounded-xl p-4 card-shadow ${isCompleted ? 'opacity-70' : ''}`;
+                    taskElement.innerHTML = `
+                        <div class="flex items-center mb-3">
+                            <div class="w-12 h-12 rounded-full ${task.color} flex items-center justify-center text-white text-xl">
+                                <i class="fa ${task.icon}"></i>
+                            </div>
+                            <div class="ml-4">
+                                <h4 class="text-lg font-bold">${task.title}</h4>
+                                <p class="text-gray-600">${task.description}</p>
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="font-bold text-primary">${task.points}积分</span>
+                            <button class="px-4 py-2 rounded-xl font-bold task-complete-btn ${isCompleted ? 'bg-green-500 text-white' : 'bg-primary text-white'}" data-task-id="${task.id}" ${isCompleted ? 'disabled' : ''}>
+                                ${isCompleted ? '已完成' : '完成任务'}
+                            </button>
+                        </div>
+                    `;
+                    
+                    container.appendChild(taskElement);
+                    
+                    // 添加点击事件
+                    if (!isCompleted) {
+                        const completeBtn = taskElement.querySelector('.task-complete-btn');
+                        completeBtn.addEventListener('click', function() {
+                            if (type === 'learning' && task.id === 'learning_1') {
+                                showPage('quiz-page');
+                            } else if (type === 'learning' && task.id === 'learning_5') {
+                                showPage('game-page');
+                            } else {
+                                completeTask(task.id, task.points, type === 'charity');
+                            }
+                        });
+                    }
+                });
+            }
+            
+            // 完成任务
+            function completeTask(taskId, points, isCharity = false) {
+                // 标记任务为已完成
+                userData.completedTasks.push(taskId);
+                userData.points += points;
+                userData.dailyTasksCompleted++;
+                
+                if (isCharity) {
+                    userData.charityPoints += points;
+                }
+                
+                // 检查等级提升
+                checkLevelUp();
+                
+                // 检查成就
+                checkAchievements();
+                
+                // 保存数据
+                saveUserData();
+                
+                // 更新UI
+                generateDailyTasks();
+                generateTasks('daily');
+                generateTasks('learning');
+                generateTasks('charity');
+                updateUserInfo();
+                updateProgress();
+                updateAchievements();
+                
+                // 显示奖励动画
+                showRewardAnimation(points);
+            }
+            
+            // 显示奖励动画
+            function showRewardAnimation(points) {
+                document.getElementById('reward-points').textContent = points;
+                document.getElementById('reward-animation').style.display = 'block';
+                
+                // 创建彩色纸屑效果
+                createConfetti();
+                
+                // 创建烟花效果
+                for (let i = 0; i < 5; i++) {
+                    setTimeout(() => {
+                        const x = Math.random() * window.innerWidth;
+                        const y = Math.random() * window.innerHeight * 0.7; // 主要在屏幕上半部分
+                        createFireworks(x, y);
+                    }, i * 300); // 错开发射时间
+                }
+                
+                // 播放音效
+                if (userData.settings.sound) {
+                    playSound('reward');
+                }
+                
+                // 3秒后隐藏奖励动画
+                setTimeout(() => {
+                    document.getElementById('reward-animation').style.display = 'none';
+                }, 3000);
+            }
+            
+            // 创建彩色纸屑效果
+            function createConfetti() {
+                const colors = ['#FFD166', '#06D6A0', '#118AB2', '#EF476F', '#073B4C'];
+                
+                for (let i = 0; i < 50; i++) {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                    confetti.style.left = Math.random() * window.innerWidth + 'px';
+                    confetti.style.animationDelay = Math.random() * 3 + 's';
+                    confetti.style.width = Math.random() * 10 + 5 + 'px';
+                    confetti.style.height = confetti.style.width;
+                    
+                    document.body.appendChild(confetti);
+                    
+                    // 动画结束后移除
+                    confetti.addEventListener('animationend', function() {
+                        confetti.remove();
+                    });
+                }
+            }
+            
+            // 创建星星效果
+            function createStars() {
+                for (let i = 0; i < 15; i++) {
+                    const star = document.createElement('div');
+                    star.className = 'star';
+                    star.innerHTML = '⭐';
+                    star.style.left = Math.random() * window.innerWidth + 'px';
+                    star.style.top = Math.random() * window.innerHeight + 'px';
+                    star.style.animationDelay = Math.random() * 1 + 's';
+                    star.style.fontSize = (Math.random() * 16 + 16) + 'px'; // 随机大小
+                    
+                    document.body.appendChild(star);
+                    
+                    // 动画结束后移除
+                    star.addEventListener('animationend', function() {
+                        // 添加淡出效果
+                        star.style.transition = 'opacity 0.5s ease-out';
+                        star.style.opacity = '0';
+                        setTimeout(() => {
+                            star.remove();
+                        }, 500);
+                    });
+                }
+            }
+            
+            // 创建烟花效果
+            function createFireworks(x, y) {
+                const colors = ['#FFD166', '#06D6A0', '#118AB2', '#EF476F', '#073B4C'];
+                const particles = 20;
+                
+                for (let i = 0; i < particles; i++) {
+                    const particle = document.createElement('div');
+                    particle.className = 'firework';
+                    
+                    const angle = (i / particles) * Math.PI * 2;
+                    const distance = 50 + Math.random() * 50;
+                    const finalX = x + Math.cos(angle) * distance;
+                    const finalY = y + Math.sin(angle) * distance;
+                    
+                    particle.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                    particle.style.width = particle.style.height = Math.random() * 6 + 4 + 'px';
+                    particle.style.left = x + 'px';
+                    particle.style.top = y + 'px';
+                    particle.style.transform = `translate(-50%, -50%)`;
+                    
+                    document.body.appendChild(particle);
+                    
+                    // 动画
+                    setTimeout(() => {
+                        particle.style.transition = 'all 1s ease-out';
+                        particle.style.left = finalX + 'px';
+                        particle.style.top = finalY + 'px';
+                        particle.style.opacity = '0';
+                    }, 10);
+                    
+                    // 移除粒子
+                    setTimeout(() => {
+                        particle.remove();
+                    }, 1000);
+                }
+            }
+            
+            // 更新排行榜
+            function updateRanking(type) {
+                const container = document.getElementById('ranking-container');
+                container.innerHTML = '';
+                
+
+                
+                // 模拟排行榜数据
+                let rankingData = [];
+                
+                if (type === 'weekly') {
+                    rankingData = [
+                        { name: '小明', points: 580, rank: 1 },
+                        { name: '小红', points: 520, rank: 2 },
+                        { name: '小刚', points: 490, rank: 3 },
+                        { name: '小丽', points: 450, rank: 4 },
+                        { name: '小华', points: 420, rank: 5 },
+                        { name: userData.nickname, points: userData.points, rank: 6 }
+                    ];
+                } else if (type === 'monthly') {
+                    rankingData = [
+                        { name: '小红', points: 2200, rank: 1 },
+                        { name: '小明', points: 2100, rank: 2 },
+                        { name: '小刚', points: 1950, rank: 3 },
+                        { name: '小丽', points: 1800, rank: 4 },
+                        { name: '小华', points: 1650, rank: 5 },
+                        { name: userData.nickname, points: userData.points, rank: 8 }
+                    ];
+                } else if (type === 'charity') {
+                    rankingData = [
+                        { name: '小丽', points: 320, rank: 1 },
+                        { name: '小明', points: 300, rank: 2 },
+                        { name: '小红', points: 280, rank: 3 },
+                        { name: '小刚', points: 250, rank: 4 },
+                        { name: userData.nickname, points: userData.charityPoints, rank: 5 },
+                        { name: '小华', points: 200, rank: 6 }
+                    ];
+                }
+                
+                // 排序
+                rankingData.sort((a, b) => b.points - a.points);
+                
+                rankingData.forEach((user, index) => {
+                    const isCurrentUser = user.name === userData.nickname;
+                    
+                    const userElement = document.createElement('div');
+                    userElement.className = `bg-white rounded-xl p-3 flex items-center justify-between card-shadow ${isCurrentUser ? 'border-2 border-primary' : ''}`;
+                    
+                    let rankIcon = '';
+                    if (user.rank === 1) {
+                        rankIcon = '<i class="fa fa-trophy text-yellow-500"></i>';
+                    } else if (user.rank === 2) {
+                        rankIcon = '<i class="fa fa-trophy text-gray-400"></i>';
+                    } else if (user.rank === 3) {
+                        rankIcon = '<i class="fa fa-trophy text-yellow-700"></i>';
+                    } else {
+                        rankIcon = user.rank;
+                    }
+                    
+                    userElement.innerHTML = `
+                        <div class="flex items-center">
+                            <div class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center font-bold mr-3">
+                                ${rankIcon}
+                            </div>
+                            <span class="font-bold ${isCurrentUser ? 'text-primary' : ''}">${user.name}</span>
+                        </div>
+                        <div class="flex items-center">
+                            <i class="fa fa-star text-yellow-300 mr-1"></i>
+                            <span class="font-bold">${user.points}</span>
+                        </div>
+                    `;
+                    
+                    container.appendChild(userElement);
+                });
+            }
+            
+            // 更新成就
+            function updateAchievements() {
+                const container = document.getElementById('achievements-container');
+                container.innerHTML = '';
+                
+                AppData.achievementsData.forEach(achievement => {
+                    let progress = 0;
+                    
+                    switch (achievement.type) {
+                        case 'quiz_completed':
+                            progress = userData.quizHistory.length;
+                            break;
+                        case 'game_score':
+                            const highestScore = Math.max(...userData.gameHistory.map(game => game.score), 0);
+                            progress = highestScore;
+                            break;
+                        case 'tasks_completed':
+                            progress = userData.completedTasks.length;
+                            break;
+                        case 'login_streak':
+                            progress = userData.loginStreak;
+                            break;
+                        case 'charity_tasks':
+                            const charityTasks = userData.completedTasks.filter(taskId => taskId.startsWith('charity_'));
+                            progress = charityTasks.length;
+                            break;
+                    }
+                    
+                    const isUnlocked = progress >= achievement.requirement;
+                    const percentage = Math.min(100, Math.round((progress / achievement.requirement) * 100));
+                    
+                    const achievementElement = document.createElement('div');
+                    achievementElement.className = 'text-center';
+                    achievementElement.innerHTML = `
+                        <div class="achievement-badge ${isUnlocked ? achievement.color : 'bg-gray-200'} mx-auto mb-2 ${isUnlocked ? '' : 'opacity-50'}">
+                            <i class="fa ${achievement.icon} ${isUnlocked ? 'text-white' : 'text-gray-500'}"></i>
+                        </div>
+                        <p class="font-bold">${achievement.title}</p>
+                        <p class="text-sm text-gray-600">${achievement.description}</p>
+                        <div class="mt-2 w-full bg-gray-200 rounded-full h-2">
+                            <div class="bg-primary h-2 rounded-full" style="width: ${percentage}%"></div>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1">${progress}/${achievement.requirement}</p>
+                    `;
+                    
+                    container.appendChild(achievementElement);
+                    
+                    // 如果成就刚刚解锁，显示动画
+                    if (isUnlocked && !userData.achievements.includes(achievement.id)) {
+                        userData.achievements.push(achievement.id);
+                        saveUserData();
+                        
+                        // 显示成就解锁动画
+                        achievementElement.classList.add('animate-pulse-fast');
+                        setTimeout(() => {
+                            achievementElement.classList.remove('animate-pulse-fast');
+                        }, 2000);
+                    }
+                });
+            }
+            
+
+            
+            // 计算本周任务积分
+            function calculateWeeklyTaskPoints() {
+                let totalPoints = 0;
+                
+                // 遍历所有已完成的任务
+                userData.completedTasks.forEach(taskId => {
+                    // 查找任务数据
+                    const task = [...AppData.tasksData.daily, ...AppData.tasksData.learning, ...AppData.tasksData.charity]
+                        .find(t => t.id === taskId);
+                    
+                    if (task) {
+                        totalPoints += task.points;
+                    }
+                });
+                
+                return totalPoints;
+            }
+            
+            // 更新成长记录
+            function updateProgress() {
+                // 本周完成任务
+                document.getElementById('weekly-tasks-completed').textContent = userData.weeklyTasksCompleted;
+                document.getElementById('weekly-tasks-progress').style.width = `${(userData.weeklyTasksCompleted / 7) * 100}%`;
+                
+                // 检查今日任务是否全部完成，如果是则增加本周完成任务数
+                const dailyTasks = AppData.tasksData.daily;
+                const completedDailyTasks = dailyTasks.filter(task => userData.completedTasks.includes(task.id));
+                const today = new Date().toDateString();
+                
+                // 如果今天所有日常任务都完成了，且今天还没有记录过完成情况
+                if (completedDailyTasks.length === dailyTasks.length && userData.lastCompletedAllTasks !== today) {
+                    userData.weeklyTasksCompleted = Math.min(7, (userData.weeklyTasksCompleted || 0) + 1);
+                    userData.lastCompletedAllTasks = today;
+                    saveUserData();
+                }
+                
+                // 任务积分（计算本周获得的任务积分）
+                const weeklyTaskPoints = calculateWeeklyTaskPoints();
+                document.getElementById('task-points').textContent = weeklyTaskPoints;
+                document.getElementById('task-points-progress').style.width = `${Math.min(100, (weeklyTaskPoints / 300) * 100)}%`;
+                
+                // 公益贡献
+                document.getElementById('charity-points').textContent = userData.charityPoints;
+                document.getElementById('charity-progress').style.width = `${Math.min(100, (userData.charityPoints / 200) * 100)}%`;
+            }
+            
+            // 检查等级提升
+            function checkLevelUp() {
+                const pointsPerLevel = 500;
+                const newLevel = Math.floor(userData.points / pointsPerLevel) + 1;
+                
+                if (newLevel > userData.level) {
+                    userData.level = newLevel;
+                    
+                    // 显示升级动画
+                    const levelElement = document.getElementById('user-level');
+                    levelElement.classList.add('text-yellow-500', 'text-2xl');
+                    setTimeout(() => {
+                        levelElement.classList.remove('text-yellow-500', 'text-2xl');
+                    }, 2000);
+                }
+            }
+            
+            // 检查成就
+            function checkAchievements() {
+                AppData.achievementsData.forEach(achievement => {
+                    if (userData.achievements.includes(achievement.id)) {
+                        return; // 已解锁的成就跳过
+                    }
+                    
+                    let progress = 0;
+                    
+                    switch (achievement.type) {
+                        case 'quiz_completed':
+                            progress = userData.quizHistory.length;
+                            break;
+                        case 'game_score':
+                            const highestScore = Math.max(...userData.gameHistory.map(game => game.score), 0);
+                            progress = highestScore;
+                            break;
+                        case 'tasks_completed':
+                            progress = userData.completedTasks.length;
+                            break;
+                        case 'login_streak':
+                            progress = userData.loginStreak;
+                            break;
+                        case 'charity_tasks':
+                            const charityTasks = userData.completedTasks.filter(taskId => taskId.startsWith('charity_'));
+                            progress = charityTasks.length;
+                            break;
+                    }
+                    
+                    if (progress >= achievement.requirement) {
+                        userData.achievements.push(achievement.id);
+                        
+                        // 显示成就解锁通知
+                        const notification = document.createElement('div');
+                        notification.className = 'fixed top-4 right-4 bg-white rounded-xl p-4 card-shadow z-50 animate-bounce-slow';
+                        notification.innerHTML = `
+                            <div class="flex items-center">
+                                <div class="w-10 h-10 rounded-full ${achievement.color} flex items-center justify-center text-white">
+                                    <i class="fa ${achievement.icon}"></i>
+                                </div>
+                                <div class="ml-3">
+                                    <h4 class="font-bold">成就解锁！</h4>
+                                    <p class="text-sm">${achievement.title}</p>
+                                </div>
+                            </div>
+                        `;
+                        
+                        document.body.appendChild(notification);
+                        
+                        // 3秒后移除通知
+                        setTimeout(() => {
+                            notification.remove();
+                        }, 3000);
+                    }
+                });
+            }
+            
+            // 设置记忆游戏
+            function setupMemoryGame() {
+                const container = document.getElementById('memory-game-container');
+                container.innerHTML = '';
+                
+                // 根据难度设置网格
+                let rows, cols;
+                switch (memoryGame.difficulty) {
+                    case 'easy':
+                        rows = 2;
+                        cols = 4;
+                        break;
+                    case 'medium':
+                        rows = 3;
+                        cols = 4;
+                        break;
+                    case 'hard':
+                        rows = 4;
+                        cols = 4;
+                        break;
+                }
+                
+                // 设置网格布局
+                container.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+                container.style.maxWidth = `${cols * 90}px`;
+                
+                // 准备卡片
+                const themeItems = themes[memoryGame.theme];
+                const totalPairs = (rows * cols) / 2;
+                const selectedItems = themeItems.slice(0, totalPairs);
+                
+                // 创建卡片对
+                memoryGame.cards = [];
+                selectedItems.forEach(item => {
+                    memoryGame.cards.push({ value: item, matched: false });
+                    memoryGame.cards.push({ value: item, matched: false });
+                });
+                
+                // 洗牌
+                shuffleArray(memoryGame.cards);
+                
+                // 创建卡片元素
+                memoryGame.cards.forEach((card, index) => {
+                    const cardElement = document.createElement('div');
+                    cardElement.className = 'memory-card';
+                    cardElement.dataset.index = index;
+                    cardElement.innerHTML = `
+                        <div class="memory-card-inner">
+                            <div class="memory-card-front">
+                                <i class="fa fa-question"></i>
+                            </div>
+                            <div class="memory-card-back">
+                                ${card.value}
+                            </div>
+                        </div>
+                    `;
+                    
+                    container.appendChild(cardElement);
+                    
+                    // 添加点击事件
+                    cardElement.addEventListener('click', function() {
+                        flipCard(index);
+                    });
+                });
+                
+                // 重置游戏状态
+                memoryGame.flippedCards = [];
+                memoryGame.matchedPairs = 0;
+                memoryGame.totalPairs = totalPairs;
+                memoryGame.score = 0;
+                memoryGame.isPlaying = false;
+                
+                // 更新UI
+                document.getElementById('game-timer').textContent = '00:00';
+                document.getElementById('game-start').textContent = '开始游戏';
+            }
+            
+            // 开始记忆游戏
+            function startMemoryGame() {
+                if (memoryGame.isPlaying) {
+                    return;
+                }
+                
+                memoryGame.isPlaying = true;
+                memoryGame.startTime = new Date();
+                
+                // 开始计时
+                memoryGame.timer = setInterval(() => {
+                    const elapsedTime = Math.floor((new Date() - memoryGame.startTime) / 1000);
+                    const minutes = Math.floor(elapsedTime / 60).toString().padStart(2, '0');
+                    const seconds = (elapsedTime % 60).toString().padStart(2, '0');
+                    document.getElementById('game-timer').textContent = `${minutes}:${seconds}`;
+                }, 1000);
+                
+                // 更新按钮
+                document.getElementById('game-start').textContent = '游戏中...';
+                document.getElementById('game-start').disabled = true;
+            }
+            
+            // 重置记忆游戏
+            function resetMemoryGame() {
+                // 停止计时器
+                if (memoryGame.timer) {
+                    clearInterval(memoryGame.timer);
+                    memoryGame.timer = null;
+                }
+                
+                // 重新设置游戏
+                setupMemoryGame();
+            }
+            
+            // 翻转卡片
+            function flipCard(index) {
+                if (!memoryGame.isPlaying) {
+                    return;
+                }
+                
+                const card = memoryGame.cards[index];
+                const cardElement = document.querySelector(`.memory-card[data-index="${index}"]`);
+                
+                // 如果卡片已经匹配或已经翻转，不做任何操作
+                if (card.matched || memoryGame.flippedCards.includes(index)) {
+                    return;
+                }
+                
+                // 如果已经翻转了两张卡片，不做任何操作
+                if (memoryGame.flippedCards.length === 2) {
+                    return;
+                }
+                
+                // 翻转卡片
+                cardElement.classList.add('flipped');
+                memoryGame.flippedCards.push(index);
+                
+                // 如果翻转了两张卡片，检查是否匹配
+                if (memoryGame.flippedCards.length === 2) {
+                    const [index1, index2] = memoryGame.flippedCards;
+                    const card1 = memoryGame.cards[index1];
+                    const card2 = memoryGame.cards[index2];
+                    
+                    if (card1.value === card2.value) {
+                        // 匹配成功
+                        card1.matched = true;
+                        card2.matched = true;
+                        memoryGame.matchedPairs++;
+                        
+                        // 增加分数
+                        memoryGame.score += 100;
+                        
+                        // 播放匹配成功音效
+                        if (userData.settings.sound) {
+                            playSound('match');
+                        }
+                        
+                        // 清除翻转的卡片
+                        memoryGame.flippedCards = [];
+                        
+                        // 检查游戏是否结束
+                        if (memoryGame.matchedPairs === memoryGame.totalPairs) {
+                            endMemoryGame();
+                        }
+                    } else {
+                        // 匹配失败，延迟翻回
+                        setTimeout(() => {
+                            document.querySelector(`.memory-card[data-index="${index1}"]`).classList.remove('flipped');
+                            document.querySelector(`.memory-card[data-index="${index2}"]`).classList.remove('flipped');
+                            memoryGame.flippedCards = [];
+                            
+                            // 减少分数
+                            memoryGame.score = Math.max(0, memoryGame.score - 10);
+                        }, 1000);
+                    }
+                }
+            }
+            
+            // 结束记忆游戏
+            function endMemoryGame() {
+                memoryGame.endTime = new Date();
+                const elapsedTime = Math.floor((memoryGame.endTime - memoryGame.startTime) / 1000);
+                
+                // 停止计时器
+                if (memoryGame.timer) {
+                    clearInterval(memoryGame.timer);
+                    memoryGame.timer = null;
+                }
+                
+                // 计算时间奖励
+                const timeBonus = Math.max(0, 300 - elapsedTime) * 2;
+                memoryGame.score += timeBonus;
+                
+                // 保存游戏记录
+                userData.gameHistory.push({
+                    date: new Date().toISOString(),
+                    score: memoryGame.score,
+                    time: elapsedTime,
+                    difficulty: memoryGame.difficulty,
+                    theme: memoryGame.theme
+                });
+                
+                // 更新最高分和最短时间
+                const gameRecords = userData.gameHistory.filter(game => game.difficulty === memoryGame.difficulty);
+                const highestScore = Math.max(...gameRecords.map(game => game.score), 0);
+                const fastestTime = gameRecords.length > 0 ? Math.min(...gameRecords.map(game => game.time)) : null;
+                
+                document.getElementById('highest-score').textContent = highestScore;
+                document.getElementById('fastest-time').textContent = fastestTime ? formatTime(fastestTime) : '--:--';
+                document.getElementById('game-count').textContent = userData.gameHistory.length;
+                
+                // 完成游戏任务
+                if (!userData.completedTasks.includes('learning_5')) {
+                    completeTask('learning_5', 15);
+                }
+                
+                // 保存数据
+                saveUserData();
+                
+                // 检查成就
+                checkAchievements();
+                
+                // 更新UI
+                document.getElementById('game-start').textContent = '开始游戏';
+                document.getElementById('game-start').disabled = false;
+                
+                // 显示游戏结束提示
+                setTimeout(() => {
+                    alert(`游戏完成！\n得分：${memoryGame.score}\n用时：${formatTime(elapsedTime)}`);
+                }, 500);
+            }
+            
+            // 开始测验
+            function startQuiz(subject) {
+                // 重置测验数据
+                resetQuiz();
+                
+                // 设置科目
+                currentQuiz.subject = subject;
+                
+                // 从所有年级中随机选择15道题
+                const allQuestions = [];
+                for (let grade in AppData.mockQuestions[subject]) {
+                    allQuestions.push(...AppData.mockQuestions[subject][grade]);
+                }
+                
+                // 随机选择15道题
+                shuffleArray(allQuestions);
+                currentQuiz.questions = allQuestions.slice(0, 15);
+                
+                // 初始化用户答案
+                currentQuiz.userAnswers = new Array(15).fill(null);
+                
+                // 开始测验
+                currentQuiz.startTime = new Date();
+                
+                // 显示测验界面
+                document.getElementById('subject-selection').classList.add('hidden');
+                document.getElementById('quiz-container').classList.remove('hidden');
+                
+                // 显示第一题
+                showQuestion(0);
+            }
+            
+            // 显示题目
+            function showQuestion(index) {
+                // 更新进度
+                document.getElementById('progress-text').textContent = `${index + 1}/${currentQuiz.questions.length}`;
+                document.getElementById('progress-bar-fill').style.width = `${((index + 1) / currentQuiz.questions.length) * 100}%`;
+                
+                // 获取当前题目
+                const question = currentQuiz.questions[index];
+                
+                // 更新题目文本
+                document.getElementById('question-text').textContent = question.question;
+                
+                // 更新选项
+                const optionsContainer = document.getElementById('options-container');
+                optionsContainer.innerHTML = '';
+                
+                question.options.forEach((option, optionIndex) => {
+                    const optionElement = document.createElement('div');
+                    optionElement.className = `quiz-option bg-gray-50 rounded-xl p-3 cursor-pointer hover:bg-gray-100 transition-all ${currentQuiz.userAnswers[index] === optionIndex ? 'border-2 border-primary bg-blue-50' : ''}`;
+                    optionElement.dataset.option = optionIndex;
+                    optionElement.innerHTML = `
+                        <div class="flex items-center">
+                            <div class="w-6 h-6 rounded-full border-2 border-gray-300 flex items-center justify-center mr-3 ${currentQuiz.userAnswers[index] === optionIndex ? 'bg-primary border-primary text-white' : ''}">
+                                ${String.fromCharCode(65 + optionIndex)}
+                            </div>
+                            <span>${option}</span>
+                        </div>
+                    `;
+                    
+                    optionsContainer.appendChild(optionElement);
+                    
+                    // 添加点击事件
+                    optionElement.addEventListener('click', function() {
+                        selectOption(optionIndex);
+                    });
+                });
+                
+                // 更新按钮状态
+                document.getElementById('prev-btn').disabled = index === 0;
+                document.getElementById('next-btn').disabled = currentQuiz.userAnswers[index] === null;
+                
+                // 隐藏答题反馈
+                document.getElementById('answer-feedback').classList.add('hidden');
+                
+                // 开始计时
+                startQuestionTimer();
+            }
+            
+            // 选择选项
+            function selectOption(optionIndex) {
+                // 记录用户答案
+                currentQuiz.userAnswers[currentQuiz.currentQuestionIndex] = optionIndex;
+                
+                // 更新选项样式
+                document.querySelectorAll('.quiz-option').forEach((option, index) => {
+                    if (index === optionIndex) {
+                        option.classList.add('border-2', 'border-primary', 'bg-blue-50');
+                        option.querySelector('.w-6').classList.add('bg-primary', 'border-primary', 'text-white');
+                    } else {
+                        option.classList.remove('border-2', 'border-primary', 'bg-blue-50');
+                        option.querySelector('.w-6').classList.remove('bg-primary', 'border-primary', 'text-white');
+                    }
+                });
+                
+                // 启用下一题按钮
+                document.getElementById('next-btn').disabled = false;
+                
+                // 停止计时器
+                stopQuestionTimer();
+                
+                // 检查答案
+                checkAnswer(optionIndex);
+            }
+            
+            // 检查答案
+            function checkAnswer(selectedOption) {
+                const question = currentQuiz.questions[currentQuiz.currentQuestionIndex];
+                const isCorrect = selectedOption === question.correctAnswer;
+                
+                // 更新答题反馈
+                const feedbackElement = document.getElementById('answer-feedback');
+                feedbackElement.classList.remove('hidden');
+                
+                if (isCorrect) {
+                    // 正确答案
+                    feedbackElement.className = 'mb-4 p-4 rounded-xl text-center font-bold text-xl bg-green-100 text-green-700';
+                    feedbackElement.innerHTML = `
+                        <div class="text-2xl mb-2">✓ 回答正确！</div>
+                        <p class="text-sm">${question.explanation}</p>
+                    `;
+                    
+                    // 增加连击数
+                    currentQuiz.streak++;
+                    
+                    // 创建烟花效果
+                    createFireworks(window.innerWidth / 2, window.innerHeight / 2);
+                } else {
+                    // 错误答案
+                    feedbackElement.className = 'mb-4 p-4 rounded-xl text-center font-bold text-xl bg-red-100 text-red-700';
+                    feedbackElement.innerHTML = `
+                        <div class="text-2xl mb-2">✗ 回答错误</div>
+                        <p class="text-sm">正确答案是：${String.fromCharCode(65 + question.correctAnswer)} - ${question.options[question.correctAnswer]}</p>
+                        <p class="text-sm mt-2">${question.explanation}</p>
+                    `;
+                    
+                    // 重置连击数
+                    currentQuiz.streak = 0;
+                    
+                    // 添加到错题集
+                    userData.wrongQuestions.push({
+                        subject: currentQuiz.subject,
+                        question: question
+                    });
+                }
+                
+                // 播放音效
+                if (userData.settings.sound) {
+                    playSound(isCorrect ? 'correct' : 'wrong');
+                }
+            }
+            
+            // 上一题
+            function prevQuestion() {
+                // 停止计时器
+                stopQuestionTimer();
+                
+                // 更新当前题目索引
+                currentQuiz.currentQuestionIndex--;
+                
+                // 显示上一题
+                showQuestion(currentQuiz.currentQuestionIndex);
+            }
+            
+            // 下一题
+            function nextQuestion() {
+                // 停止计时器
+                stopQuestionTimer();
+                
+                // 更新当前题目索引
+                currentQuiz.currentQuestionIndex++;
+                
+                // 检查是否完成测验
+                if (currentQuiz.currentQuestionIndex >= currentQuiz.questions.length) {
+                    completeQuiz();
+                    return;
+                }
+                
+                // 显示下一题
+                showQuestion(currentQuiz.currentQuestionIndex);
+            }
+            
+            // 完成测验
+            function completeQuiz() {
+                // 停止计时器
+                stopQuestionTimer();
+                
+                // 计算结束时间
+                currentQuiz.endTime = new Date();
+                const elapsedTime = Math.floor((currentQuiz.endTime - currentQuiz.startTime) / 1000);
+                
+                // 计算正确答案数量
+                currentQuiz.correctAnswers = 0;
+                currentQuiz.questions.forEach((question, index) => {
+                    if (currentQuiz.userAnswers[index] === question.correctAnswer) {
+                        currentQuiz.correctAnswers++;
+                    }
+                });
+                
+                // 计算得分
+                const baseScore = currentQuiz.correctAnswers * 10;
+                const streakBonus = Math.floor(currentQuiz.streak / 3) * 5;
+                const timeBonus = Math.max(0, 300 - elapsedTime) * 2;
+                currentQuiz.earnedPoints = baseScore + streakBonus + timeBonus;
+                
+                // 保存测验记录
+                userData.quizHistory.push({
+                    date: new Date().toISOString(),
+                    subject: currentQuiz.subject,
+                    score: currentQuiz.correctAnswers,
+                    total: currentQuiz.questions.length,
+                    time: elapsedTime,
+                    points: currentQuiz.earnedPoints
+                });
+                
+                // 更新用户积分
+                userData.points += currentQuiz.earnedPoints;
+                
+                // 完成学习任务
+                const taskId = `learning_${['chinese', 'math', 'english', 'science'].indexOf(currentQuiz.subject) + 1}`;
+                if (!userData.completedTasks.includes(taskId)) {
+                    completeTask(taskId, 20);
+                }
+                
+                // 检查等级提升
+                checkLevelUp();
+                
+                // 保存数据
+                saveUserData();
+                
+                // 检查成就
+                checkAchievements();
+                
+                // 更新UI
+                document.getElementById('quiz-container').classList.add('hidden');
+                document.getElementById('result-container').classList.remove('hidden');
+                
+                document.getElementById('score').textContent = currentQuiz.correctAnswers * 10 + streakBonus + timeBonus;
+                document.getElementById('correct-count').textContent = `${currentQuiz.correctAnswers}/${currentQuiz.questions.length}`;
+                document.getElementById('time-spent').textContent = formatTime(elapsedTime);
+                document.getElementById('earned-points').textContent = `+${currentQuiz.earnedPoints}`;
+                
+                // 生成错题回顾
+                generateWrongQuestionsReview();
+                
+                // 更新用户信息
+                updateUserInfo();
+            }
+            
+            // 生成错题回顾
+            function generateWrongQuestionsReview() {
+                const container = document.getElementById('wrong-questions');
+                container.innerHTML = '';
+                
+                const wrongAnswers = [];
+                currentQuiz.questions.forEach((question, index) => {
+                    if (currentQuiz.userAnswers[index] !== question.correctAnswer) {
+                        wrongAnswers.push({
+                            question: question,
+                            userAnswer: currentQuiz.userAnswers[index]
+                        });
+                    }
+                });
+                
+                if (wrongAnswers.length === 0) {
+                    container.innerHTML = '<p class="text-center text-gray-600">太棒了！没有错题！</p>';
+                    return;
+                }
+                
+                wrongAnswers.forEach((item, index) => {
+                    const wrongQuestionElement = document.createElement('div');
+                    wrongQuestionElement.className = 'bg-white rounded-lg p-3 mb-2';
+                    wrongQuestionElement.innerHTML = `
+                        <p class="font-bold mb-2">${index + 1}. ${item.question.question}</p>
+                        <p class="text-sm text-red-500 mb-1">你的答案：${String.fromCharCode(65 + item.userAnswer)} - ${item.question.options[item.userAnswer]}</p>
+                        <p class="text-sm text-green-500">正确答案：${String.fromCharCode(65 + item.question.correctAnswer)} - ${item.question.options[item.question.correctAnswer]}</p>
+                    `;
+                    
+                    container.appendChild(wrongQuestionElement);
+                });
+            }
+            
+            // 重新测验
+            function retryQuiz() {
+                startQuiz(currentQuiz.subject);
+            }
+            
+            // 重置测验
+            function resetQuiz() {
+                // 停止计时器
+                stopQuestionTimer();
+                stopQuizTimer();
+                
+                // 重置测验数据
+                currentQuiz = {
+                    subject: null,
+                    questions: [],
+                    currentQuestionIndex: 0,
+                    userAnswers: [],
+                    correctAnswers: 0,
+                    startTime: null,
+                    endTime: null,
+                    timer: null,
+                    questionTimer: null,
+                    questionTimeLimit: 60,
+                    earnedPoints: 0,
+                    streak: 0,
+                    timeBonus: 0
+                };
+                
+                // 重置UI
+                document.getElementById('subject-selection').classList.remove('hidden');
+                document.getElementById('quiz-container').classList.add('hidden');
+                document.getElementById('result-container').classList.add('hidden');
+            }
+            
+            // 开始题目计时器
+            function startQuestionTimer() {
+                // 停止之前的计时器
+                stopQuestionTimer();
+                
+                // 重置计时器
+                let timeLeft = currentQuiz.questionTimeLimit;
+                
+                // 更新计时器显示
+                document.getElementById('timer').textContent = `01:00`;
+                document.getElementById('question-timer-bar').style.width = '100%';
+                
+                // 开始计时
+                currentQuiz.questionTimer = setInterval(() => {
+                    timeLeft--;
+                    
+                    // 更新计时器显示
+                    const minutes = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+                    const seconds = (timeLeft % 60).toString().padStart(2, '0');
+                    document.getElementById('timer').textContent = `${minutes}:${seconds}`;
+                    
+                    // 更新进度条
+                    const percentage = (timeLeft / currentQuiz.questionTimeLimit) * 100;
+                    document.getElementById('question-timer-bar').style.width = `${percentage}%`;
+                    
+                    // 时间到
+                    if (timeLeft <= 0) {
+                        stopQuestionTimer();
+                        
+                        // 如果用户还没有选择答案，自动选择一个错误答案
+                        if (currentQuiz.userAnswers[currentQuiz.currentQuestionIndex] === null) {
+                            // 随机选择一个错误答案
+                            let wrongAnswer;
+                            do {
+                                wrongAnswer = Math.floor(Math.random() * currentQuiz.questions[currentQuiz.currentQuestionIndex].options.length);
+                            } while (wrongAnswer === currentQuiz.questions[currentQuiz.currentQuestionIndex].correctAnswer);
+                            
+                            selectOption(wrongAnswer);
+                        }
+                    }
+                }, 1000);
+            }
+            
+            // 停止题目计时器
+            function stopQuestionTimer() {
+                if (currentQuiz.questionTimer) {
+                    clearInterval(currentQuiz.questionTimer);
+                    currentQuiz.questionTimer = null;
+                }
+            }
+            
+            // 停止测验计时器
+            function stopQuizTimer() {
+                if (currentQuiz.timer) {
+                    clearInterval(currentQuiz.timer);
+                    currentQuiz.timer = null;
+                }
+            }
+            
+            // 清理所有计时器
+            function clearAllTimers() {
+                stopQuestionTimer();
+                stopQuizTimer();
+                
+                if (memoryGame.timer) {
+                    clearInterval(memoryGame.timer);
+                    memoryGame.timer = null;
+                }
+            }
+            
+            // 加载错题集
+            function loadWrongQuestions() {
+                const container = document.getElementById('wrong-questions-list');
+                container.innerHTML = '';
+                
+                if (userData.wrongQuestions.length === 0) {
+                    container.innerHTML = '<p class="text-center text-gray-600">太棒了！没有错题！</p>';
+                    return;
+                }
+                
+                // 按科目分组
+                const wrongQuestionsBySubject = {};
+                userData.wrongQuestions.forEach(item => {
+                    if (!wrongQuestionsBySubject[item.subject]) {
+                        wrongQuestionsBySubject[item.subject] = [];
+                    }
+                    wrongQuestionsBySubject[item.subject].push(item.question);
+                });
+                
+                // 生成错题列表
+                for (const subject in wrongQuestionsBySubject) {
+                    const subjectTitle = {
+                        'chinese': '语文',
+                        'math': '数学',
+                        'english': '英语',
+                        'science': '科学'
+                    }[subject];
+                    
+                    const subjectElement = document.createElement('div');
+                    subjectElement.className = 'mb-6';
+                    subjectElement.innerHTML = `
+                        <h3 class="text-xl font-bold mb-3">${subjectTitle}</h3>
+                    `;
+                    
+                    const questionsContainer = document.createElement('div');
+                    questionsContainer.className = 'space-y-3';
+                    
+                    wrongQuestionsBySubject[subject].forEach((question, index) => {
+                        const questionElement = document.createElement('div');
+                        questionElement.className = 'bg-white rounded-xl p-4 card-shadow';
+                        questionElement.innerHTML = `
+                            <h4 class="font-bold mb-3">${index + 1}. ${question.question}</h4>
+                            <div class="space-y-2 mb-3">
+                                ${question.options.map((option, optionIndex) => `
+                                    <div class="flex items-center">
+                                        <div class="w-6 h-6 rounded-full border-2 ${optionIndex === question.correctAnswer ? 'bg-green-500 border-green-500 text-white' : 'border-gray-300'} flex items-center justify-center mr-3">
+                                            ${String.fromCharCode(65 + optionIndex)}
+                                        </div>
+                                        <span ${optionIndex === question.correctAnswer ? 'class="text-green-500 font-bold"' : ''}>${option}</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                            <p class="text-sm text-gray-600 bg-blue-50 p-2 rounded-lg">${question.explanation}</p>
+                        `;
+                        
+                        questionsContainer.appendChild(questionElement);
+                    });
+                    
+                    subjectElement.appendChild(questionsContainer);
+                    container.appendChild(subjectElement);
+                }
+            }
+            
+            // 播放音效
+            function playSound(type) {
+                // 在实际应用中，这里可以播放真实的音效
+                // 由于我们没有实际的音效文件，这里只是模拟音效播放
+                console.log(`播放${type}音效`);
+            }
+            
+            // 辅助函数：洗牌
+            function shuffleArray(array) {
+                for (let i = array.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [array[i], array[j]] = [array[j], array[i]];
+                }
+            }
+            
+            // 辅助函数：格式化时间
+            function formatTime(seconds) {
+                const minutes = Math.floor(seconds / 60).toString().padStart(2, '0');
+                const remainingSeconds = (seconds % 60).toString().padStart(2, '0');
+                return `${minutes}:${remainingSeconds}`;
+            }
+            
+            // 暴露公共方法
+            return {
+                init: init,
+                showPage: showPage,
+                completeTask: completeTask
+            };
+        })();
+        
+        // 页面加载完成后初始化应用
+        document.addEventListener('DOMContentLoaded', KidsEduApp.init);
+        
+        // 全局函数
+        function showPage(pageId) {
+            KidsEduApp.showPage(pageId);
+        }
+        
+        function completeTask(taskId, points) {
+            KidsEduApp.completeTask(taskId, points);
+        }
+    </script>
+
+</body></html>
